@@ -1,0 +1,394 @@
+{
+  "name": "Customer Voice Feedback (صوت العميل)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "صوت العميل",
+        "formDescription": "شاركنا رأيك في تجربتك بالمطعم — رأيك يهمنا",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "الاسم",
+              "fieldName": "name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "رقم الهاتف (اختياري)",
+              "fieldName": "phone"
+            },
+            {
+              "fieldLabel": "هل انت راضي",
+              "fieldType": "radio",
+              "fieldName": "opinion",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "نعم"
+                  },
+                  {
+                    "option": "لا"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "تقييمك من 5 نجوم",
+              "fieldType": "dropdown",
+              "fieldName": "rating",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "1"
+                  },
+                  {
+                    "option": "2"
+                  },
+                  {
+                    "option": "3"
+                  },
+                  {
+                    "option": "4"
+                  },
+                  {
+                    "option": "5"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "ملاحظاتك",
+              "fieldType": "textarea",
+              "fieldName": "notes"
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "إرسال التقييم",
+          "path": "sawt-al-ameel",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "شكراً لك! تم استلام تقييمك بنجاح."
+            }
+          }
+        }
+      },
+      "id": "f5199377-5ab0-4c23-8c3d-c480016ad07d",
+      "name": "نموذج صوت العميل",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -656,
+        -384
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=الرأي العام: {{ $json.opinion }}\nالتقييم بالنجوم: {{ $json.rating }} من 5\nالملاحظات: {{ $json.notes }}\n",
+        "options": {
+          "systemMessage": "أنت محلل خبير لآراء عملاء المطاعم. حلّل التقييم بموضوعية وأعد النتيجة بالعربية .\nواستخرج النتيجة .\nالنتيجه من كلمتين الى 5 كلمات"
+        }
+      },
+      "id": "70516fce-17c5-45fc-ac35-67eb9a778632",
+      "name": "وكيل تحليل التقييم",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -64,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "b2b67bec-7884-402a-8583-80900c6315d7",
+      "name": "نموذج OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mobile": "={{ $('نموذج صوت العميل').item.json.phone }}",
+            "name": "={{ $('نموذج صوت العميل').item.json.name }}",
+            "feedback": "={{ $('نموذج صوت العميل').item.json.notes }}",
+            "grade": "={{ $('نموذج صوت العميل').item.json.rating }}",
+            "aifeedback": "={{ $json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "mobile",
+              "displayName": "mobile",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "feedback",
+              "displayName": "feedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "grade",
+              "displayName": "grade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "aifeedback",
+              "displayName": "aifeedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "452894e0-487b-4eb1-b006-d5368c9375d4",
+      "name": "حفظ في Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        288,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "صوت العميل",
+        "formDescription": "شاركنا رأيك في تجربتك بالمطعم — رأيك يهمنا",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "الاسم",
+              "fieldName": "name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "رقم الهاتف (اختياري)",
+              "fieldName": "phone"
+            },
+            {
+              "fieldLabel": "رأيك في تجربتك",
+              "fieldType": "radio",
+              "fieldName": "opinion",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "إيجابي"
+                  },
+                  {
+                    "option": "سلبي"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "تقييمك (اختر عدد النجوم)",
+              "fieldType": "radio",
+              "fieldName": "rating",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "⭐ - غير راضي إطلاقاً"
+                  },
+                  {
+                    "option": "⭐⭐ - غير راضي"
+                  },
+                  {
+                    "option": "⭐⭐⭐ - محايد"
+                  },
+                  {
+                    "option": "⭐⭐⭐⭐ - راضي"
+                  },
+                  {
+                    "option": "⭐⭐⭐⭐⭐ - راضي جداً"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "ملاحظاتك",
+              "fieldType": "textarea",
+              "fieldName": "notes"
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "إرسال التقييم",
+          "path": "sawt-al-ameel",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "شكراً لك! تم استلام تقييمك بنجاح."
+            }
+          }
+        }
+      },
+      "id": "cdc59c28-410b-42a8-b03e-ad042d3c9875",
+      "name": "نموذج صوت العميل1",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -416,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://YOUR_EVOLUTION_API_HOST/message/sendText/shaheenversion",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "=02191E0E567D-2534-A5AA-0FE6227FA67F"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "=you@example.com"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.mobile }} -  {{ $json.aifeedback }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        -160
+      ],
+      "id": "c7c79125-9aeb-4407-9390-2f18119515eb",
+      "name": "whatsapp"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "نموذج صوت العميل": {
+      "main": [
+        []
+      ]
+    },
+    "وكيل تحليل التقييم": {
+      "main": [
+        [
+          {
+            "node": "حفظ في Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "نموذج OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "وكيل تحليل التقييم",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "نموذج صوت العميل1": {
+      "main": [
+        [
+          {
+            "node": "وكيل تحليل التقييم",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "حفظ في Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "whatsapp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": []
+}

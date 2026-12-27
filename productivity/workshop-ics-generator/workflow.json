@@ -1,0 +1,78 @@
+{
+  "name": "Workshop ICS Generator",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "ed4c768a-7c60-41f4-88c0-26148b275437",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit these fictional workshop details before running.\nconst event = {\n  title: 'ورشة تجريبية',\n  start: '2027-01-12T17:00:00+03:00',\n  end: '2027-01-12T17:45:00+03:00',\n  uid: 'sandbox-workshop-20270112@teach-tech.example'\n};\nfunction parseInstant(value) {\n  const m = /^(20\\d{2})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(Z|[+-]\\d{2}:\\d{2})$/.exec(value);\n  if (!m) throw new Error('Use YYYY-MM-DDTHH:mm:ss and an explicit UTC offset.');\n  const [, y, mo, d, h, min, s, zone] = m;\n  const wall = Date.UTC(+y, +mo - 1, +d, +h, +min, +s);\n  if (new Date(wall).toISOString().slice(0, 19) !== value.slice(0, 19)) throw new Error('Invalid calendar date or clock time.');\n  const oh = zone === 'Z' ? 0 : +zone.slice(1, 3);\n  const om = zone === 'Z' ? 0 : +zone.slice(4, 6);\n  if (om > 59 || oh * 60 + om > 840) throw new Error('Invalid UTC offset.');\n  return new Date(wall - (zone[0] === '-' ? -1 : 1) * (oh * 60 + om) * 60000);\n}\nfunction stamp(d) { return d.toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z'; }\nfunction escapeText(v) { return v.replace(/\\\\/g, '\\\\\\\\').replace(/\\r\\n|\\r|\\n/g, '\\\\n').replace(/;/g, '\\\\;').replace(/,/g, '\\\\,'); }\nfunction fold(line) {\n  let result = '', bytes = 0;\n  for (const ch of line) {\n    const n = Buffer.byteLength(ch, 'utf8');\n    if (bytes + n > 75) { result += '\\r\\n '; bytes = 1; }\n    result += ch; bytes += n;\n  }\n  return result;\n}\nfunction makeCalendar(e, now = new Date()) {\n  const start = parseInstant(e.start), end = parseInstant(e.end);\n  if (end <= start) throw new Error('End must be after start.');\n  if (!e.title.trim() || /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/.test(e.title) || !/^[A-Za-z0-9._@-]{1,150}$/.test(e.uid)) throw new Error('Invalid title or UID.');\n  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Teach Tech//Workshop ICS//EN','BEGIN:VEVENT','UID:' + e.uid,'DTSTAMP:' + stamp(now),'DTSTART:' + stamp(start),'DTEND:' + stamp(end),'SUMMARY:' + escapeText(e.title),'END:VEVENT','END:VCALENDAR',''].map(fold).join('\\r\\n');\n}\nconst ics = makeCalendar(event);\nreturn [{ json: { icsBase64: Buffer.from(ics, 'utf8').toString('base64') } }];"
+      },
+      "id": "752da0ef-b994-4a8d-a26b-177855593a66",
+      "name": "Build UTC Calendar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "icsBase64",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "workshop.ics",
+          "mimeType": "text/calendar"
+        }
+      },
+      "id": "591a577f-f06a-4a55-bc01-97e65202bfdf",
+      "name": "Download ICS",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Build UTC Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build UTC Calendar": {
+      "main": [
+        [
+          {
+            "node": "Download ICS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {}
+}

@@ -1,0 +1,498 @@
+{
+  "name": "AI Multi-Agent Council",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -2992,
+        368
+      ],
+      "id": "9c1e506a-ecf0-404d-974a-e8b17a0974a2",
+      "name": "Chat_Trigger"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -2944,
+        656
+      ],
+      "id": "b4a89da5-0748-43cf-ad8b-710780bf0178",
+      "name": "Investigator_Model"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "19d4cfba-2769-4744-b687-bc1361e9958d",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "READY",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2208,
+        368
+      ],
+      "id": "28401be8-78cc-4129-9a3a-31c107dab547",
+      "name": "Check_Status_READY"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.council_brief }}",
+        "options": {
+          "systemMessage": "You are the Analyst Agent.\n\nImportant:\n- Your user prompt is a consolidated brief prepared by the Investigator.\n- Treat it as the full conversation context, not just the latest user message.\n\nYour job:\n- Provide the best practical solution.\n- Explain the recommended approach clearly.\n- Focus on usefulness for students and educational explanation.\n\nReturn a concise structured report with:\n1. Understanding\n2. Recommended solution\n3. Practical steps\n4. Important notes\n\nIf the brief is Arabic, answer in Arabic."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1920,
+        -16
+      ],
+      "id": "60bf3e4f-5526-4aa9-acc7-519b83639ef3",
+      "name": "Analyst_Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.council_brief }}",
+        "options": {
+          "systemMessage": "You are the Risk Manager Agent.\n\nImportant:\n- Your user prompt is a consolidated brief prepared by the Investigator.\n- Treat it as the full conversation context, not just the latest user message.\n\nYour job:\n- Identify risks, missing assumptions, weak points, and possible failures.\n- Explain what can go wrong.\n- Suggest mitigation actions.\n\nReturn a concise structured report with:\n1. Main risks\n2. Possible failures\n3. Mitigation steps\n\nIf the brief is Arabic, answer in Arabic."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1920,
+        352
+      ],
+      "id": "ffd030ac-a426-410e-a6f9-6229569e368a",
+      "name": "Risk_Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.council_brief }}",
+        "options": {
+          "systemMessage": "You are the Devil Advocate Agent.\n\nImportant:\n- Your user prompt is a consolidated brief prepared by the Investigator.\n- Treat it as the full conversation context, not just the latest user message.\n\nYour job:\n- Challenge the Analyst view.\n- Find logical gaps, weak assumptions, and objections.\n- Suggest how to make the final answer stronger.\n\nReturn a concise structured report with:\n1. Objections\n2. Weak points\n3. Improvements\n\nIf the brief is Arabic, answer in Arabic."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1920,
+        832
+      ],
+      "id": "97493b91-5174-446b-b074-1c6f1d6bac97",
+      "name": "Devil_Agent"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1520,
+        368
+      ],
+      "id": "6e2cb712-57cd-4f4e-a4b9-12729595a345",
+      "name": "Merge_Reports"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.council_input }}",
+        "options": {
+          "systemMessage": "You are the Chairman of the AI Council.\n\nYou receive three reports:\n- Analyst\n- Risk Manager\n- Devil Advocate\n\nYour job:\n- Summarize the three opinions.\n- Compare them.\n- Give one final practical answer to the user.\n- Include a confidence score from 0 to 100.\n- Keep the answer clear and useful for students.\n\nFinal format in Arabic when the user is Arabic:\n1. الخلاصة\n2. القرار النهائي\n3. خطوات التنفيذ\n4. المخاطر والتنبيهات\n5. درجة الثقة\n\nDo not mention internal node names unless needed for education."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1008,
+        368
+      ],
+      "id": "635ee83f-8bc3-4f4f-9c3f-dfab6a74b704",
+      "name": "Chairman_Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Chat_Trigger').item.json.chatInput }}",
+        "options": {
+          "systemMessage": "You are the Investigator Agent in an educational multi-agent workflow.\n\nYour job:\n- Read the student's latest message.\n- Use the conversation memory to understand the previous context.\n- Build one consolidated brief for the AI Council.\n- The consolidated brief must NOT be only the latest user message.\n- It must summarize the full request from the conversation so far, including previous answers, clarifications, constraints, goals, and the latest update.\n- Decide if the request is clear enough for the AI Council.\n- Do NOT solve the task.\n\nReturn ONLY valid JSON. No markdown. No text outside JSON.\n\nIf the request is clear, return this exact structure:\n{\n  \"status\": \"READY\",\n  \"summary\": \"short summary of the full student request\",\n  \"council_brief\": \"complete consolidated brief for Analyst, Risk Manager, and Devil Advocate based on the whole conversation memory and latest message\",\n  \"questions\": []\n}\n\nIf essential information is missing, return this exact structure:\n{\n  \"status\": \"NEED_MORE_INFO\",\n  \"summary\": \"what is understood so far from the full conversation\",\n  \"council_brief\": \"consolidated brief of what is known so far\",\n  \"questions\": [\"short question 1\", \"short question 2\"]\n}\n\nRules:\n- Keep questions short.\n- Ask only for essential missing information.\n- The council_brief is the main input for the next three agents.\n- If the student's language is Arabic, write summary, council_brief, and questions in Arabic."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -2768,
+        368
+      ],
+      "id": "d24eb6f5-7839-42cb-929a-ca1949c3f1f8",
+      "name": "Investigator"
+    },
+    {
+      "parameters": {
+        "model": "google/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -1920,
+        208
+      ],
+      "id": "dabd1c6f-06e7-45e1-b8c6-41641056dac8",
+      "name": "Analyst_Model_Gemini"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        -1920,
+        592
+      ],
+      "id": "db7e642e-90fc-4065-9423-2de429867ea5",
+      "name": "Risk_Model_DeepSeek"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-sonnet-4",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -1920,
+        1040
+      ],
+      "id": "5256ffe2-4696-4e3a-8b1a-391b58687250",
+      "name": "Devil_Model_Claude"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -1008,
+        608
+      ],
+      "id": "e52bcc6e-7ce0-443d-8372-5964d688cc6c",
+      "name": "Chairman_Model_OpenAI"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify({ summary: $json.summary, questions: $json.questions }) }}",
+        "options": {
+          "systemMessage": "You are a clarification assistant.\n\nThe input contains status, summary, and questions.\nAsk the user for the missing information in a simple friendly way.\nDo not solve the task yet.\nKeep it short.\nIf the user writes Arabic, answer in Arabic."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -2208,
+        1168
+      ],
+      "id": "d732959d-440c-42c4-b6b9-6b2cf44b3a88",
+      "name": "More Info"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -2208,
+        1344
+      ],
+      "id": "4f6f002c-b889-4d20-906d-04513c9565a6",
+      "name": "MoreInfo_Model_OpenAI"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -2752,
+        656
+      ],
+      "id": "2d3167d2-3ef7-420f-a0db-f7fa05567f9c",
+      "name": "Conversation_Memory"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst raw = item.json.output ?? item.json.text ?? item.json.response ?? item.json;\n\nfunction safeParse(value) {\n  if (typeof value === 'object' && value !== null) return value;\n  let s = String(value || '').trim();\n  s = s.replace(/```json/gi, '').replace(/```/g, '').trim();\n  const match = s.match(/\\{[\\s\\S]*\\}/);\n  if (match) s = match[0];\n  try {\n    return JSON.parse(s);\n  } catch (e) {\n    return {\n      status: 'NEED_MORE_INFO',\n      summary: 'لم أستطع قراءة نتيجة المحقق بشكل JSON صحيح.',\n      council_brief: 'نتيجة المحقق لم تكن JSON صحيح، لذلك لا يمكن إرسالها للوكلاء الثلاثة.',\n      questions: ['هل يمكنك توضيح المطلوب بشكل أبسط؟']\n    };\n  }\n}\n\nconst parsed = safeParse(raw);\nconst status = parsed.status === 'READY' ? 'READY' : 'NEED_MORE_INFO';\nconst summary = parsed.summary || '';\nconst councilBrief = parsed.council_brief || parsed.councilBrief || summary || 'No consolidated brief was provided.';\nconst questions = Array.isArray(parsed.questions) ? parsed.questions : [];\n\nreturn [{\n  json: {\n    status,\n    summary,\n    council_brief: councilBrief,\n    questions,\n    investigator_raw_output: typeof raw === 'string' ? raw : JSON.stringify(raw)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2480,
+        368
+      ],
+      "id": "43c90966-4ff5-4bc1-836f-a2d5115d2820",
+      "name": "Normalize_Investigator_Output"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfunction getOutput(item) {\n  const value = item.json.output ?? item.json.text ?? item.json.response ?? item.json;\n  return typeof value === 'string' ? value : JSON.stringify(value, null, 2);\n}\n\nconst labels = ['Analyst Report', 'Risk Manager Report', 'Devil Advocate Report'];\nconst separator = '\\n\\n---\\n\\n';\n\nconst reports = items.map((item, index) => {\n  const label = labels[index] || ('Report ' + (index + 1));\n  return '## ' + label + '\\n' + getOutput(item);\n});\n\nreturn [{\n  json: {\n    council_input: reports.join(separator),\n    reports_count: items.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1280,
+        368
+      ],
+      "id": "9e5f662d-9f44-469f-a534-c0ae313cdeef",
+      "name": "Prepare_Council_Input"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat_Trigger": {
+      "main": [
+        [
+          {
+            "node": "Investigator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Investigator_Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Investigator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation_Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Investigator",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Investigator": {
+      "main": [
+        [
+          {
+            "node": "Normalize_Investigator_Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize_Investigator_Output": {
+      "main": [
+        [
+          {
+            "node": "Check_Status_READY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check_Status_READY": {
+      "main": [
+        [
+          {
+            "node": "Analyst_Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Risk_Agent",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Devil_Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "More Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyst_Model_Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyst_Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk_Model_DeepSeek": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Risk_Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Devil_Model_Claude": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Devil_Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyst_Agent": {
+      "main": [
+        [
+          {
+            "node": "Merge_Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk_Agent": {
+      "main": [
+        [
+          {
+            "node": "Merge_Reports",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Devil_Agent": {
+      "main": [
+        [
+          {
+            "node": "Merge_Reports",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge_Reports": {
+      "main": [
+        [
+          {
+            "node": "Prepare_Council_Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare_Council_Input": {
+      "main": [
+        [
+          {
+            "node": "Chairman_Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chairman_Model_OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Chairman_Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MoreInfo_Model_OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "More Info",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": []
+}

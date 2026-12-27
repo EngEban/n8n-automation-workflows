@@ -1,0 +1,601 @@
+{
+  "name": "Telegram Idea to Remotion Video",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "390853f8-5088-4cc2-aa7e-d3ddacbacee5",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -16,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $(\"Telegram Trigger\").item.json.message.chat.id }}",
+        "text": "تم استلام فكرتك. جاري كتابة سيناريو الفيديو...",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9a1a2f13-73c6-4f85-9622-37312603a0a8",
+      "name": "Acknowledge Idea",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=فكرة الفيديو: {{ $(\"Telegram Trigger\").item.json.message.text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "أنت كاتب سيناريو لفيديوهات قصيرة عمودية (Reels/Shorts) تُرندر بمكتبة Remotion. حوّل فكرة المستخدم إلى سيناريو من 4 إلى 7 مشاهد. لكل مشهد: عنوان قصير وقوي (حتى 6 كلمات)، نص فرعي (حتى 15 كلمة)، إيموجي واحد، ومدة بالثواني بين 3 و6. اكتب بلغة الفكرة نفسها (عربي افتراضياً). اختر ألوان HEX متناسقة وعالية التباين، ومزاج موسيقى مناسب. المشهد الأول خطّاف يجذب الانتباه، والأخير دعوة لاتخاذ إجراء. إجمالي المدة لا يتجاوز 40 ثانية."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "8da78c2a-5f9a-4b85-a4f4-fd86e7647550",
+      "name": "Write Video Script",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        496,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "chat-latest",
+          "mode": "list"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "d6142a4f-4976-4406-8e5e-293c5543b2bf",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"title\":{\"type\":\"string\"},\"musicMood\":{\"type\":\"string\",\"enum\":[\"upbeat\",\"calm\",\"epic\",\"corporate\"]},\"theme\":{\"type\":\"object\",\"properties\":{\"primaryColor\":{\"type\":\"string\"},\"secondaryColor\":{\"type\":\"string\"},\"textColor\":{\"type\":\"string\"}},\"required\":[\"primaryColor\",\"secondaryColor\",\"textColor\"]},\"scenes\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"headline\":{\"type\":\"string\"},\"subtext\":{\"type\":\"string\"},\"emoji\":{\"type\":\"string\"},\"durationSeconds\":{\"type\":\"number\"}},\"required\":[\"headline\",\"subtext\",\"emoji\",\"durationSeconds\"]}}},\"required\":[\"title\",\"musicMood\",\"theme\",\"scenes\"]}"
+      },
+      "id": "daef8f7e-e304-421a-b83f-3955e20e0e28",
+      "name": "Video Script Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $(\"Telegram Trigger\").item.json.message.chat.id }}",
+        "message": "=السيناريو المقترح: {{ $json.output.title }}\n\n{{ $json.output.scenes.map((s, i) => (i + 1) + \". \" + s.emoji + \" \" + s.headline + \" - \" + s.subtext + \" (\" + s.durationSeconds + \" ث)\").join(\"\\n\") }}\n\nالمدة الإجمالية: {{ $json.output.scenes.reduce((t, s) => t + s.durationSeconds, 0) }} ثانية\nهل تريد بدء إنتاج الفيديو؟",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "موافق - ابدأ الرندر",
+            "disapproveLabel": "إلغاء"
+          }
+        },
+        "chatApproval": true,
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 24
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "id": "91cfb3aa-69b1-4608-8d31-8b15548b306a",
+      "name": "Request Script Approval",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "id": "14ae7a9d-28a6-43ae-b472-8056a3ed2192"
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "6f831e77-46da-4762-a796-62e6645cd96c",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $(\"Telegram Trigger\").item.json.message.chat.id }}",
+        "text": "تمت الموافقة. بدأ إنتاج الفيديو عبر Remotion، سيصلك خلال دقائق...",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "978354b8-d38d-4faf-b36d-35765dd8280b",
+      "name": "Notify Rendering Started",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_REMOTION_RENDER_HOST/render",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"tg-\" + $(\"Telegram Trigger\").item.json.message.chat.id + \"-\" + $(\"Telegram Trigger\").item.json.message.message_id + \"-v1\" }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  title: String($(\"Write Video Script\").item.json.output.title).slice(0, 70),\n  brand: \"اسم قناتك\",\n  accent: $(\"Write Video Script\").item.json.output.theme?.primaryColor || \"#67e8f9\",\n  music: true,\n  scenes: $(\"Write Video Script\").item.json.output.scenes.slice(0, 8).map(s => ({\n    heading: String(s.headline).slice(0, 65),\n    body: String(s.subtext).slice(0, 180),\n    seconds: Math.min(12, Math.max(2, Math.round(s.durationSeconds || 4)))\n  }))\n}) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "165e0b51-c475-419f-94d5-5273d88429cf",
+      "name": "Start Remotion Render",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1696,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "id": "b10c318c-ae7e-4268-9f2d-1621bfd9c245",
+      "name": "Wait 20 Seconds",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://YOUR_REMOTION_RENDER_HOST/jobs/{{ $(\"Start Remotion Render\").item.json.jobId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "5e6535c8-fbf5-4eb0-bd7b-81201bcb63d9",
+      "name": "Check Render Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "completed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "5cd87eb5-950e-410e-b083-fcac3cc60fd8"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "completed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status === \"error\" || $runIndex >= 45 }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "952bd5d7-37bf-4766-94d9-5c6bb0395a68"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "still rendering"
+        }
+      },
+      "id": "fed42845-e26d-4f5d-b950-00dd2ac1511b",
+      "name": "Render Status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2368,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://YOUR_REMOTION_RENDER_HOST/jobs/{{ $(\"Start Remotion Render\").item.json.jobId }}/file",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ \"tg-\" + $(\"Telegram Trigger\").item.json.message.chat.id + \"-\" + $(\"Telegram Trigger\").item.json.message.message_id + \"-v1\" }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "f3bf0475-469b-48fb-bef0-61a80c5240fb",
+      "name": "Download Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2592,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendVideo",
+        "chatId": "={{ $(\"Telegram Trigger\").item.json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "={{ $(\"Write Video Script\").item.json.output.title }}",
+          "fileName": "video.mp4"
+        }
+      },
+      "id": "8844b2ee-6f5f-47ef-b01e-21320f81cdf8",
+      "name": "Send Video to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2816,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "=تعذّر إنتاج الفيديو. السبب: {{ $json.error || \"انتهت مهلة الانتظار\" }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d2b0d5af-8226-448c-8984-ef5aa50d059f",
+      "name": "Notify Render Failed",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2784,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $(\"Telegram Trigger\").item.json.message.chat.id }}",
+        "text": "تم إلغاء الطلب. أرسل فكرة جديدة متى شئت.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "13afe1e0-e1ce-497d-ac90-45f86cecc746",
+      "name": "Notify Cancelled",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1536,
+        608
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge Idea",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge Idea": {
+      "main": [
+        [
+          {
+            "node": "Write Video Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Video Script": {
+      "main": [
+        [
+          {
+            "node": "Request Script Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Video Script",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Script Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Video Script",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Script Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Notify Rendering Started",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Cancelled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Rendering Started": {
+      "main": [
+        [
+          {
+            "node": "Start Remotion Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Remotion Render": {
+      "main": [
+        [
+          {
+            "node": "Wait 20 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 20 Seconds": {
+      "main": [
+        [
+          {
+            "node": "Check Render Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Render Status": {
+      "main": [
+        [
+          {
+            "node": "Render Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Status": {
+      "main": [
+        [
+          {
+            "node": "Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Render Failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 20 Seconds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video": {
+      "main": [
+        [
+          {
+            "node": "Send Video to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    {
+      "id": "cb882263-d578-4eb1-8ec1-9cd22e22c8fa",
+      "name": "Draft video script",
+      "nodeIds": [
+        "9a1a2f13-73c6-4f85-9622-37312603a0a8",
+        "8da78c2a-5f9a-4b85-a4f4-fd86e7647550",
+        "d6142a4f-4976-4406-8e5e-293c5543b2bf",
+        "daef8f7e-e304-421a-b83f-3955e20e0e28"
+      ],
+      "description": "Confirms the idea was received, then AI writes a 4-7 scene vertical video script with colors and music mood"
+    },
+    {
+      "id": "e1de4c07-fac8-45bb-bb7d-edbb2af0b476",
+      "name": "Get script approval",
+      "nodeIds": [
+        "91cfb3aa-69b1-4608-8d31-8b15548b306a",
+        "6f831e77-46da-4762-a796-62e6645cd96c"
+      ],
+      "description": "Sends the script to Telegram with approve/cancel buttons and waits up to 24h for your decision"
+    },
+    {
+      "id": "eaddcf6b-d850-4f2d-9dc2-083a9a8699b1",
+      "name": "Render and deliver video",
+      "nodeIds": [
+        "978354b8-d38d-4faf-b36d-35765dd8280b",
+        "165e0b51-c475-419f-94d5-5273d88429cf",
+        "b10c318c-ae7e-4268-9f2d-1621bfd9c245",
+        "5e6535c8-fbf5-4eb0-bd7b-81201bcb63d9",
+        "fed42845-e26d-4f5d-b950-00dd2ac1511b",
+        "d2b0d5af-8226-448c-8984-ef5aa50d059f",
+        "f3bf0475-469b-48fb-bef0-61a80c5240fb",
+        "8844b2ee-6f5f-47ef-b01e-21320f81cdf8"
+      ],
+      "description": "Your Remotion server renders the MP4, checked every 20s; the video or a failure notice goes back to the chat"
+    }
+  ]
+}

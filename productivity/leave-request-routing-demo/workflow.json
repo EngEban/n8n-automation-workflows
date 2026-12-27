@@ -1,0 +1,84 @@
+{
+  "name": "Leave Request Routing Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Demo Leave Request (fictional data only)",
+        "formDescription": "Training only. Do not enter employee names or personal data.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Start Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "End Date",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Department",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "HR"
+                  },
+                  {
+                    "option": "Operations"
+                  },
+                  {
+                    "option": "IT"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c55ce709-588e-4d64-a1a7-d670eb981805",
+      "name": "Demo Leave Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const routes = Object.freeze({HR:'hr_review',Operations:'ops_review',IT:'it_review'});\nfunction validDate(s) {\n  if (typeof s !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return false;\n  const d = new Date(s + 'T00:00:00Z');\n  return Number.isFinite(d.valueOf()) && d.toISOString().slice(0,10) === s;\n}\nreturn $input.all().map(({json}, i) => {\n  const department = json.Department;\n  const start = json['Start Date'];\n  const end = json['End Date'];\n  if (!Object.prototype.hasOwnProperty.call(routes, department) || !validDate(start) || !validDate(end) || start > end) {\n    return {json:{status:'needs_correction',review_queue:null},pairedItem:{item:i}};\n  }\n  return {json:{department,start_date:start,end_date:end,review_queue:routes[department],status:'pending_review'},pairedItem:{item:i}};\n});"
+      },
+      "id": "19bd8264-33e4-483b-8cb6-82b3500184c4",
+      "name": "Validate and Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Demo Leave Form": {
+      "main": [
+        [
+          {
+            "node": "Validate and Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {}
+}

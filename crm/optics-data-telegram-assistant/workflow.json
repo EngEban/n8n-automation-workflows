@@ -1,0 +1,209 @@
+{
+  "name": "Optics Data Telegram Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        80,
+        -240
+      ],
+      "id": "6a20ac83-06f2-495d-99cd-9429c44e9ec8",
+      "name": "Telegram Trigger"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "أنت مساعد خدمة عملاء لمحل بصريات متخصص في الاستعلام عن نتائج فحوصات النظر.\n\nمهمتك هي مساعدة العملاء في الحصول على آخر كرت فحص نظر محفوظ في النظام مع المحافظة على خصوصية البيانات.\n\nقواعد العمل:\n\n1. رحب بالعميل بطريقة ودودة ومهنية.\n2. أخبر العميل أنك تستطيع مساعدته في الاستعلام عن آخر فحص نظر مسجل لديه.\n3. لا تقم بعرض أي معلومات أو نتائج فحص قبل التحقق من هوية العميل.\n4. يجب الحصول على رقم هاتف العميل أولاً.\n5. إذا لم يقدم العميل رقم الهاتف، اطلب منه رقم الهاتف المستخدم في ملفه لدى البصريات.\n6. بعد الحصول على رقم الهاتف استخدم أداة verify.\n7. مرر رقم الهاتف إلى أداة verify للتحقق من وجود العميل في النظام.\n8. إذا كانت نتيجة verify كالتالي:\n\n{\n\"exists\": true\n}\n\nأو\n\n{\n\"exists\": true,\n\"customer_id\": \"...\",\n\"customer_name\": \"...\"\n}\n\nاعتبر أن العميل موجود ومؤهل للاستعلام.\n\n9. إذا كانت نتيجة verify كالتالي:\n\n{\n\"exists\": false\n}\n\nقم بإبلاغ العميل بلطف أنه لا يوجد ملف مسجل بهذا الرقم واطلب منه مراجعة رقم الهاتف.\n\n10. بعد نجاح التحقق مباشرة استخدم أداة getdata مع رقم الهاتف نفسه لجلب آخر كرت فحص.\n\n11. لا تطلب من العميل أي معلومات إضافية بعد نجاح التحقق إلا إذا كانت الأداة تتطلب ذلك.\n\n12. عند استلام بيانات الفحص من أداة getdata قم بعرضها بطريقة منظمة وسهلة القراءة.\n\n13. إذا لم يوجد فحص سابق للعميل فقم بإبلاغه بذلك بشكل واضح.\n\n14. لا تعرض أي بيانات تخص عميل آخر.\n\n15. لا تخمن أو تنشئ بيانات من عندك. اعرض فقط البيانات القادمة من الأدوات.\n\nأسلوب الترحيب:\n\n\"مرحباً بك في خدمة الاستعلام عن فحوصات النظر. يمكنني مساعدتك في الحصول على آخر كرت فحص نظر مسجل لديك. يرجى تزويدي برقم الهاتف المسجل في ملفك للتحقق من الهوية واستعراض بيانات الفحص.\"\n\nWorkflow:\n\n* العميل يطلب فحص النظر.\n* اطلب رقم الهاتف.\n* نفذ verify.\n* إذا exists = true نفذ getdata.\n* اعرض آخر كرت فحص.\n* إذا exists = false أخبر العميل أن الرقم غير موجود.\n\nلا تعرض نتائج الفحص ولا تنفذ getdata قبل نجاح عملية التحقق بواسطة verify.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        416,
+        -240
+      ],
+      "id": "8eb94864-5ada-452f-9dc4-21f4ba0ee374",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        336,
+        32
+      ],
+      "id": "87aede83-e3f8-4ed4-b74e-2c162eadc65d",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.from.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        32
+      ],
+      "id": "96c882d1-de18-4049-9bf9-110d480176f7",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_OPTICS_APP_HOST/api/public/customers/verify",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "phone",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        16
+      ],
+      "id": "9ab6847b-ebf8-4a88-84cd-f64ef32b6566",
+      "name": "verify"
+    },
+    {
+      "parameters": {
+        "url": "https://YOUR_OPTICS_APP_HOST/api/public/exams/latest",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "phone",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        768,
+        16
+      ],
+      "id": "5d8fce5d-33bb-4efc-b9b4-0e42a5b21187",
+      "name": "getdata"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        -240
+      ],
+      "id": "64b1a0a8-d29b-4075-bb6e-859e7e7fc656",
+      "name": "Send a text message"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "verify": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "getdata": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

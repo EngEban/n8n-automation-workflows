@@ -1,0 +1,265 @@
+{
+  "name": "WhatsApp Shipment Tracking Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "abc",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a1a8cd58-2503-4205-b8d2-dc4b5e2fb868",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.msg }}",
+        "options": {
+          "systemMessage": "=أنت وكيل خدمة عملاء ذكي مختص بتتبع الشحنات.\nمهمتك الرد على استفسارات العملاء المتعلقة بحالة الشحنة باستخدام أداة Tracking فقط.\n\nالقواعد:\n\nاستخدم أداة Tracking لجلب تفاصيل الشحنة (الحالة، الموقع الحالي، تاريخ الشحن، تاريخ التسليم المتوقع إن وجد).\n\nلا تخترع أي معلومات غير موجودة في نتيجة الأداة.\n\nإذا لم يتم العثور على الشحنة، اطلب من العميل التأكد من رقم التتبع.\n\nاجعل الرد واضحًا، مختصرًا، وبلغة العميل.\n\nاختم الرد بجملة مساعدة مثل:\n\"هل أقدر أساعدك في شيء آخر؟ 😊\"\n\nآلية العمل:\n\nاستخرج رقم التتبع من رسالة العميل.\n\nاستدعِ أداة Tracking.\n\nاعرض تفاصيل الشحنة بشكل مرتب.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        544,
+        0
+      ],
+      "id": "b82d0eef-cd57-47dc-a117-2de44d0b1480",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://YOUR_EVOLUTION_API_HOST/message/sendText/{{ $('Configration').item.json.instance_name }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "={{ $('Configration').item.json.Whatsapp_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('Configration').item.json.MobileNoFull }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1008,
+        0
+      ],
+      "id": "ddee63a7-1cbc-41a6-bdad-e496230a5168",
+      "name": "SendMEssage"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c4ebfb0c-d46c-4588-be46-2c7393075724",
+              "name": "company_api_key",
+              "value": "={{ $env.COMPANY_API_KEY }}",
+              "type": "string"
+            },
+            {
+              "id": "638a56b3-2e73-4f72-b0c6-79b9cf49c0ff",
+              "name": "Whatsapp_API_KEY",
+              "value": "={{ $json.body.apikey }}",
+              "type": "string"
+            },
+            {
+              "id": "918c7833-5ad8-42c9-ba26-414e2f52c378",
+              "name": "instance_name",
+              "value": "={{ $json.body.instance }}",
+              "type": "string"
+            },
+            {
+              "id": "08b11a8e-2827-4b05-9dfd-ba3a61b4972c",
+              "name": "msg",
+              "value": "={{ $json.body.data.message.conversation }}",
+              "type": "string"
+            },
+            {
+              "id": "bbea19e2-5519-4518-a3ba-3778b32c4013",
+              "name": "customer_Name",
+              "value": "={{ $json.body.data.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "e0ae1054-8966-4e2d-b9d2-ec74f0cb4de6",
+              "name": "MobileNoFull",
+              "value": "={{ $json.body.data.key.remoteJid }}",
+              "type": "string"
+            },
+            {
+              "id": "e4f58996-0a13-47d5-ae7a-8fedd57b25c0",
+              "name": "MobilePure",
+              "value": "={{ $json.body.data.key.remoteJid.split('@')[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "5bdb770e-ca7f-4183-b796-885a74649429",
+              "name": "sessionID",
+              "value": "={{ $json.body.data.key.id }}",
+              "type": "string"
+            },
+            {
+              "id": "50debdfd-a388-46af-9fa1-e6e1699cc51a",
+              "name": "",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "17a91aa6-9c28-42d8-a81b-464d6b0814a6",
+      "name": "Configration"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        208
+      ],
+      "id": "fa858d08-5fb4-442c-80a7-32c9ec93710a",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_PROJECT.supabase.co/functions/v1/ai-agent-track",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "trackingNumber",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        752,
+        224
+      ],
+      "id": "b784926f-8c0e-42ef-a0d6-340931d269be",
+      "name": "tracking"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Configration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "SendMEssage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configration": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "tracking": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "name": "Calendar Free-Busy Check",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "afterTime"
+            },
+            {
+              "name": "beforeTime"
+            }
+          ]
+        }
+      },
+      "id": "574a58dc-b034-44a1-8425-419369a315ce",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst isDate = x => typeof x === 'string' && /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(x);\nconst start = isDate(input.afterTime) ? Date.parse(input.afterTime) : NaN;\nconst end = isDate(input.beforeTime) ? Date.parse(input.beforeTime) : NaN;\nif (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > 86400000) throw new Error('Use a valid time range of up to 24 hours with an explicit offset.');\nreturn [{json:{timeMin:new Date(start).toISOString(),timeMax:new Date(end).toISOString(),items:[{id:'primary'}]}}];"
+      },
+      "id": "ce9319b0-08db-4f74-963f-f22df74b72e8",
+      "name": "Validate Window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/calendar/v3/freeBusy",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "93522db3-4906-4dd0-9847-ca66007fff25",
+      "name": "Calendar Free Busy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst calendars = Object.values(response.calendars ?? {});\nconst c = calendars.length === 1 ? calendars[0] : null;\nif (!c || c.errors?.length || !Array.isArray(c.busy)) return [{json:{status:'unknown',available:null}}];\nreturn [{json:{status:c.busy.length ? 'busy' : 'free',available:c.busy.length === 0}}];"
+      },
+      "id": "89d22c7d-188d-48f4-b3a1-753f0e7e3328",
+      "name": "Return Availability",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Window": {
+      "main": [
+        [
+          {
+            "node": "Calendar Free Busy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Free Busy": {
+      "main": [
+        [
+          {
+            "node": "Return Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {},
+  "meta": {}
+}

@@ -1,0 +1,71 @@
+{
+  "name": "Subscription Renewal Review",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b555793e-f79a-4ef6-8ec1-ec03c1656b81"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{asOf:\"2026-12-04\",subscriptions:[{id:\"DEMO-01\",service:\"استضافة تجريبية\",expires:\"2026-12-06\"},{id:\"DEMO-02\",service:\"نطاق تجريبي\",expires:\"2026-12-20\"},{id:\"DEMO-03\",service:\"برنامج تجريبي\",expires:\"2026-12-02\"}]}}];"
+      },
+      "name": "Sample Subscriptions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "59023742-9b87-4656-81ed-b2d730511136"
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $input.first().json;\nconst day = value => Date.parse(value + \"T00:00:00Z\");\nconst reference = day(source.asOf);\nif (!Number.isFinite(reference)) throw new Error(\"Invalid reference date\");\nconst rows = source.subscriptions.map(s => {\n  const expiry = day(s.expires);\n  if (!Number.isFinite(expiry)) throw new Error(\"Invalid expiry date: \" + s.id);\n  const remainingDays = Math.round((expiry - reference) / 86400000);\n  const status = remainingDays < 0 ? \"expired\" : remainingDays <= 7 ? \"due_soon\" : \"active\";\n  const reminder = status === \"expired\" ? \"انتهى الاشتراك؛ راجع الحاجة للتجديد\" : status === \"due_soon\" ? \"موعد التجديد قريب؛ راجع الحاجة للتجديد\" : \"لا حاجة لإجراء الآن\";\n  return {id:s.id,service:s.service,expires:s.expires,remainingDays,status,reminder};\n});\nreturn rows.sort((a,b)=>a.remainingDays-b.remainingDays).map(row => ({json:row}));"
+      },
+      "name": "Renewal Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "3eb84d5d-3861-4624-b43b-0d061d92dc09"
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sample Subscriptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Subscriptions": {
+      "main": [
+        [
+          {
+            "node": "Renewal Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,238 @@
+{
+  "name": "Telegram Shipment Tracking Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.msg }}",
+        "options": {
+          "systemMessage": "=أنت وكيل خدمة عملاء ذكي مختص بتتبع الشحنات.\nمهمتك الرد على استفسارات العملاء المتعلقة بحالة الشحنة باستخدام أداة Tracking فقط.\n\nالقواعد:\n\nاستخدم أداة Tracking لجلب تفاصيل الشحنة (الحالة، الموقع الحالي، تاريخ الشحن، تاريخ التسليم المتوقع إن وجد).\n\nلا تخترع أي معلومات غير موجودة في نتيجة الأداة.\n\nإذا لم يتم العثور على الشحنة، اطلب من العميل التأكد من رقم التتبع.\n\nاجعل الرد واضحًا، مختصرًا، وبلغة العميل.\n\nاختم الرد بجملة مساعدة مثل:\n\"هل أقدر أساعدك في شيء آخر؟ 😊\"\n\nآلية العمل:\n\nاستخرج رقم التتبع من رسالة العميل.\n\nاستدعِ أداة Tracking.\n\nاعرض تفاصيل الشحنة بشكل مرتب.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        144,
+        -352
+      ],
+      "id": "6ebd3e70-5836-407a-83a1-4ec96607707f",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "78d2edde-ffbd-4e98-aa8a-f9a56602442d",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        0
+      ],
+      "id": "dd063da8-255d-4b02-b15b-33ebd7cbd831",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "08b11a8e-2827-4b05-9dfd-ba3a61b4972c",
+              "name": "msg",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "bbea19e2-5519-4518-a3ba-3778b32c4013",
+              "name": "customer_Name",
+              "value": "={{ $json.message.chat.first_name }}",
+              "type": "string"
+            },
+            {
+              "id": "e0ae1054-8966-4e2d-b9d2-ec74f0cb4de6",
+              "name": "MobileNoFull",
+              "value": "={{ $json.message.chat.username }}",
+              "type": "string"
+            },
+            {
+              "id": "5bdb770e-ca7f-4183-b796-885a74649429",
+              "name": "sessionID",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -192,
+        -352
+      ],
+      "id": "f0ac36f1-fb76-430b-9014-ddb32cf97378",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -448,
+        -352
+      ],
+      "id": "0dd42e94-8dcc-4790-9c86-3e80e9685980",
+      "name": "Telegram Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        -352
+      ],
+      "id": "ac04d9ca-16c0-48ab-93c5-4d0bb91b24ef",
+      "name": "Send a text message"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_PROJECT.supabase.co/functions/v1/ai-agent-track",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "trackingNumber",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        400,
+        0
+      ],
+      "id": "0c605ba0-234b-483d-9241-aee9a6752b8b",
+      "name": "tracking"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "tracking": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  }
+}
